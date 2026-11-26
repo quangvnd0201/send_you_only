@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💌 Thiệp Mời Xem Phim</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@300;500;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Montserrat', sans-serif;
+    background: #0a0f0d; /* Nền tối để làm nổi bật thiệp */
+    overflow: hidden;
+    height: 100vh; width: 100vw;
+    display: flex; justify-content: center; align-items: center;
+  }
+
+  .app {
+    width: 100%; height: 100%; max-width: 480px; max-height: 800px;
+    position: relative; overflow: hidden;
+    background: radial-gradient(circle at center, #1a2a22 0%, #080e0b 100%);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    perspective: 1000px; /* Cho hiệu ứng 3D phong bì */
+  }
+
+  /* ================= BACKGROUND FX ================= */
+  .light-rays {
+    position: absolute; inset: 0;
+    background: conic-gradient(from 180deg at 50% 0%, transparent 0deg, rgba(212, 175, 55, 0.05) 20deg, transparent 40deg, transparent 320deg, rgba(212, 175, 55, 0.05) 340deg, transparent 360deg);
+    opacity: 0; transition: opacity 2s ease-in;
+    pointer-events: none; z-index: 1;
+  }
+  .light-rays.on { opacity: 1; }
+
+  /* ================= SCREEN 1: ENVELOPE ================= */
+  .envelope-wrap {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    z-index: 10; transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.8s;
+  }
+  .envelope-wrap.hide {
+    transform: translateY(-50px) scale(0.9); opacity: 0; pointer-events: none;
+  }
+
+  .envelope {
+    position: relative;
+    width: 320px; height: 220px;
+    background: #0d1f16;
+    border-radius: 8px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.6), inset 0 0 20px rgba(212,175,55,0.05);
+    cursor: pointer;
+    transition: transform 0.3s;
+  }
+  .envelope:hover { transform: translateY(-5px); }
+  
+  /* Họa tiết lá vàng mờ */
+  .envelope::before {
+    content: ''; position: absolute; inset: 0;
+    background-image: radial-gradient(circle at 10% 10%, rgba(212,175,55,0.1) 0, transparent 20%),
+                      radial-gradient(circle at 90% 90%, rgba(212,175,55,0.1) 0, transparent 20%);
+    border-radius: 8px; pointer-events: none;
+  }
+
+  /* Nắp phong bì */
+  .flap {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: #11291c;
+    clip-path: polygon(0 0, 100% 0, 50% 50%);
+    transform-origin: top;
+    transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.1s 0.4s;
+    z-index: 3; border-radius: 8px;
+    border-bottom: 1px solid rgba(212,175,55,0.1);
+  }
+  .envelope.open .flap {
+    transform: rotateX(180deg);
+    z-index: 1;
+  }
+
+  /* Con dấu sáp */
+  .wax-seal {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 70px; height: 70px;
+    background: radial-gradient(circle, #d4af37 0%, #aa771c 100%);
+    border-radius: 50%;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5), inset 0 0 10px rgba(0,0,0,0.3);
+    z-index: 4; display: flex; justify-content: center; align-items: center;
+    transition: all 0.4s;
+    animation: sealPulse 2s infinite;
+  }
+  @keyframes sealPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(212,175,55,0.4), 0 5px 15px rgba(0,0,0,0.5); }
+    50% { box-shadow: 0 0 20px 10px rgba(212,175,55,0), 0 5px 15px rgba(0,0,0,0.5); }
+  }
+  .wax-seal svg { width: 40px; height: 40px; fill: #3e2710; }
+  .envelope.open .wax-seal { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+
+  .env-text {
+    position: absolute; bottom: 20px; width: 100%; text-align: center;
+    font-family: 'Playfair Display', serif; font-size: 1.2rem; color: #d4af37;
+    z-index: 2; letter-spacing: 2px;
+  }
+
+  .hint-text {
+    margin-top: 30px; color: #88a38f; font-size: 0.85rem;
+    letter-spacing: 1px; animation: pulseHint 2s infinite; text-transform: uppercase;
+  }
+  @keyframes pulseHint { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+  /* ================= SCREEN 2: THE TICKET ================= */
+  .ticket-container {
+    position: absolute; top: 55%; left: 50%;
+    transform: translate(-50%, -50%) translateY(150px) scale(0.8);
+    opacity: 0; z-index: 5;
+    transition: all 1s cubic-bezier(0.34, 1.2, 0.64, 1);
+    pointer-events: none;
+  }
+  .ticket-container.show {
+    transform: translate(-50%, -50%) translateY(0) scale(1);
+    opacity: 1; pointer-events: auto;
+  }
+
+  /* Thiết kế Tấm vé */
+  .ticket {
+    width: 340px; height: 540px;
+    display: flex; flex-direction: column;
+    position: relative;
+    filter: drop-shadow(0 15px 30px rgba(0,0,0,0.6));
+  }
+
+  /* Phần trên của vé (Cố định) */
+  .ticket-main {
+    flex: 1;
+    background: #0d1f16;
+    border-radius: 12px 12px 0 0;
+    border: 1px solid #2a4034;
+    border-bottom: none;
+    padding: 30px 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    /* Họa tiết viền lá vàng */
+    background-image: 
+      radial-gradient(circle at 0% 0%, rgba(212,175,55,0.15) 0%, transparent 30%),
+      radial-gradient(circle at 100% 100%, rgba(212,175,55,0.15) 0%, transparent 30%);
+  }
+
+  .ticket-main h3 {
+    font-family: 'Great Vibes', cursive;
+    font-size: 2.8rem; color: #d4af37; font-weight: normal;
+    margin-bottom: 5px; text-shadow: 0 2px 5px rgba(0,0,0,0.5);
+  }
+  .ticket-main h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem; color: #fdfbf7;
+    letter-spacing: 1px; line-height: 1.2;
+    margin-bottom: 20px;
+  }
+  .ticket-main h1 span { color: #d4af37; font-style: italic; }
+
+  .ticket-line {
+    width: 60%; height: 1px; background: linear-gradient(90deg, transparent, #d4af37, transparent);
+    margin: 0 auto 20px;
+  }
+
+  .ticket-info {
+    font-family: 'Montserrat', sans-serif;
+    color: #c4b5a0; font-size: 0.85rem; line-height: 1.8;
+  }
+  .ticket-info b { color: #d4af37; font-weight: 500; }
+
+  /* Nửa dưới của vé (Phần xé ra) */
+  .ticket-stub {
+    height: 160px;
+    background: #f9f6f0; /* Màu kem giống thiệp trong ảnh */
+    border-radius: 0 0 12px 12px;
+    padding: 20px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s;
+    border: 1px solid #d4c9b8; border-top: none;
+    overflow: hidden;
+  }
+  
+  /* Đường răng cưa (Perforation) */
+  .ticket-stub::before {
+    content: ''; position: absolute; top: -1px; left: 0; right: 0;
+    height: 4px;
+    background-image: radial-gradient(circle, transparent 2px, #0d1f16 2px);
+    background-size: 10px 10px; background-position: 0 -2px;
+    z-index: 2;
+  }
+
+  .stub-text {
+    font-family: 'Playfair Display', serif;
+    color: #0d1f16; font-size: 1.4rem; font-weight: 800;
+    letter-spacing: 4px; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .stub-sub {
+    font-size: 0.75rem; color: #666; letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .stub-hint {
+    margin-top: 15px; font-size: 0.7rem; color: #b85a5a;
+    font-weight: 700; animation: pulseHint 1.5s infinite;
+  }
+
+  /* Hiệu ứng xé vé */
+  .ticket-stub.tearing {
+    transform: translateY(200px) rotate(15deg);
+    opacity: 0; pointer-events: none;
+  }
+
+  /* Hóa đơn/mảnh giấy bên trong (Hiện ra sau khi xé) */
+  .letter-inner {
+    position: absolute; bottom: 20px; left: 20px; right: 20px;
+    background: #f9f6f0; border-radius: 8px;
+    padding: 25px 20px;
+    transform: translateY(100%); opacity: 0;
+    transition: all 0.8s cubic-bezier(0.34, 1.2, 0.64, 1) 0.2s;
+    box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+    border: 1px solid #d4c9b8;
+  }
+  .letter-inner.show { transform: translateY(0); opacity: 1; }
+  
+  .letter-title {
+    font-family: 'Playfair Display', serif;
+    color: #0d1f16; font-size: 1.2rem; font-weight: 800; margin-bottom: 10px;
+    text-align: center;
+  }
+  .letter-content {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-size: 0.95rem; color: #333;
+    line-height: 1.7; text-align: center;
+  }
+  .letter-content span { font-style: normal; font-weight: 600; color: #aa771c; }
+  .letter-sign {
+    margin-top: 15px; text-align: right;
+    font-family: 'Great Vibes', cursive; font-size: 1.6rem; color: #0d1f16;
+  }
+
+  /* ================= LÁ THƯ BUNG RA (FINAL OVERLAY) ================= */
+  .final-overlay {
+    position: absolute; inset: 0;
+    background: rgba(8, 14, 11, 0.9);
+    backdrop-filter: blur(5px);
+    display: flex; justify-content: center; align-items: center;
+    padding: 20px; z-index: 100;
+    opacity: 0; pointer-events: none; transition: opacity 0.8s;
+  }
+  .final-overlay.show { opacity: 1; pointer-events: auto; }
+
+  .card-popup {
+    background: #fdfbf7;
+    width: 100%; max-width: 360px;
+    border-radius: 12px;
+    padding: 30px 25px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 0 2px #d4af37 inset;
+    transform: scale(0.8) translateY(30px);
+    transition: all 0.9s cubic-bezier(0.34, 1.5, 0.64, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .final-overlay.show .card-popup { transform: scale(1) translateY(0); }
+
+  /* Họa tiết lá cây góc thiệp */
+  .card-popup::before, .card-popup::after {
+    content: '🌿'; position: absolute; font-size: 2rem; opacity: 0.2; color: #0d1f16;
+  }
+  .card-popup::before { top: 10px; left: 10px; transform: rotate(-45deg); }
+  .card-popup::after { bottom: 10px; right: 10px; transform: rotate(135deg); }
+
+  .card-popup h2 {
+    font-family: 'Great Vibes', cursive; font-size: 2.8rem; color: #0d1f16;
+    margin-bottom: 5px;
+  }
+  .popup-detail {
+    font-family: 'Playfair Display', serif; font-size: 1rem; color: #555;
+    line-height: 1.8; margin: 20px 0;
+  }
+  .popup-detail b { color: #b8860b; font-size: 1.1rem; }
+  
+  .btn-close {
+    background: #0d1f16; color: #d4af37;
+    border: 1px solid #d4af37; padding: 12px 30px;
+    border-radius: 30px; font-family: 'Montserrat', sans-serif;
+    font-size: 0.9rem; font-weight: 500; letter-spacing: 1px;
+    cursor: pointer; transition: all 0.3s; margin-top: 10px;
+  }
+  .btn-close:hover { background: #d4af37; color: #0d1f16; }
+
+  /* Hạt vàng bay lấp lánh */
+  .gold-particle {
+    position: absolute; background: #d4af37; border-radius: 50%;
+    pointer-events: none; z-index: 50;
+    box-shadow: 0 0 10px #d4af37, 0 0 20px #ffdf00;
+    animation: floatUp 3s ease-in forwards;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(-100px) scale(0); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <div class="light-rays" id="lightRays"></div>
+
+  <!-- SCREEN 1 & 2 -->
+  <div class="envelope-wrap" id="envWrap">
+    <div class="envelope" id="envelope">
+      <div class="flap"></div>
+      <div class="wax-seal">
+        <!-- Icon cuộn phim -->
+        <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM8 18H4v-4h4v4zm0-6H4V8h4v4zm6 6h-4v-4h4v4zm0-6h-4V8h4v4zm6 6h-4v-4h4v4zm0-6h-4V8h4v4z"/></svg>
+      </div>
+      <div class="env-text">Thân gửi Bảo Hòa...</div>
+    </div>
+    <div class="hint-text" id="hint">👆 Chạm để mở phong bì</div>
+  </div>
+
+  <!-- TẤM VÉ -->
+  <div class="ticket-container" id="ticketContainer">
+    <div class="ticket">
+      <div class="ticket-main">
+        <h3>Invitation</h3>
+        <h1>Movie <span>Night</span></h1>
+        <div class="ticket-line"></div>
+        <div class="ticket-info">
+          Dành riêng cho: <b>Bảo Hòa dễ huông</b><br>
+          Thể loại: <b>Phim Hay & Vui Vẻ</b><br>
+          Thời lượng: <b>Một buổi tối tuyệt vời</b>
+        </div>
+      </div>
+      
+      <div class="ticket-stub" id="ticketStub">
+        <div class="stub-text">Thiệp Mời</div>
+        <div class="stub-sub">Chạm để xé vé & xem chi tiết</div>
+        <div class="stub-hint">✂️ XÉ VÉ</div>
+      </div>
+
+      <!-- Nội dung ẩn sau khi xé -->
+      <div class="letter-inner" id="letterInner">
+        <div class="letter-title">Thân mời...</div>
+        <div class="letter-content">
+          Dự buổi hẹn xem phim thân mật cùng Quang.<br>
+          Vào lúc <span>15:00</span> - Ngày <span>29/11 nhằm Chủ nhật tuần này hhh</span><br>
+          Bộ phim <span>[Trại Giam Hạnh Phúc]</span>.<br>
+          Tại <span>[Rạp phim Starlight]</span>.<br>
+          Rất hân hạnh được đón tiếp Bảo Hòa dễ huông!
+        </div>
+        <div class="letter-sign">From: Quang with ❤️</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINAL POPUP (Chỉ hiện khi xé vé xong) -->
+  <div class="final-overlay" id="finalOverlay">
+    <div class="card-popup">
+      <h2>Hẹn Gặp Bảo Hòa Nhé!</h2>
+      <div class="popup-detail">
+        Mọi thứ đã chuẩn bị xong.<br>
+        Vé xem phim và <b>AI dente pizza</b> đã có Quang lo!<br>
+        Bảo Hòa chỉ cần diện đồ thật xinh và chờ Quang đến rước thôi nhá. ✨
+      </div>
+      <button class="btn-close" id="btnClose">Đóng Thiệp</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const envelope = document.getElementById('envelope');
+  const envWrap = document.getElementById('envWrap');
+  const hint = document.getElementById('hint');
+  const ticketContainer = document.getElementById('ticketContainer');
+  const ticketStub = document.getElementById('ticketStub');
+  const letterInner = document.getElementById('letterInner');
+  const lightRays = document.getElementById('lightRays');
+  const finalOverlay = document.getElementById('finalOverlay');
+  const btnClose = document.getElementById('btnClose');
+
+  let isOpen = false;
+  let isTorn = false;
+
+  // Âm thanh
+  let audioCtx = null;
+  function playSound(type) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      
+      if (type === 'open') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.3);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      } else if (type === 'tear') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.2);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      } else if (type === 'magic') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(1600, now + 0.5);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      }
+      
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.6);
+    } catch(e) {}
+  }
+
+  // 1. Mở phong bì
+  envelope.addEventListener('click', () => {
+    if (isOpen) return;
+    isOpen = true;
+    
+    playSound('open');
+    envelope.classList.add('open');
+    hint.style.opacity = '0';
+    
+    // Đợi nắp mở rồi trượt vé lên
+    setTimeout(() => {
+      envWrap.classList.add('hide');
+      ticketContainer.classList.add('show');
+      lightRays.classList.add('on');
+    }, 800);
+  });
+
+  // 2. Xé vé
+  ticketStub.addEventListener('click', (e) => {
+    if (isTorn) return;
+    isTorn = true;
+    
+    playSound('tear');
+    ticketStub.classList.add('tearing');
+    
+    setTimeout(() => {
+      letterInner.classList.add('show');
+      playSound('magic');
+      createGoldParticles();
+    }, 400);
+
+    // Sau khi xé 1.5s thì bung thiệp chính
+    setTimeout(() => {
+      finalOverlay.classList.add('show');
+    }, 1800);
+  });
+
+  // 3. Đóng thiệp
+  btnClose.addEventListener('click', () => {
+    finalOverlay.classList.remove('show');
+  });
+
+  // Hiệu ứng hạt vàng lấp lánh
+  function createGoldParticles() {
+    const rect = ticketStub.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    for (let i = 0; i < 20; i++) {
+      const p = document.createElement('div');
+      p.className = 'gold-particle';
+      const size = Math.random() * 6 + 2;
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      p.style.left = (centerX + (Math.random() - 0.5) * 150) + 'px';
+      p.style.top = (centerY + (Math.random() - 0.5) * 100) + 'px';
+      p.style.animationDelay = (Math.random() * 0.5) + 's';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 3500);
+    }
+  }
+</script>
+</body>
+</html>
